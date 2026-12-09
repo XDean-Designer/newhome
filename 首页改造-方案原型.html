@@ -1140,11 +1140,121 @@ html.capture-brief-card .brief-card {
 }
 html.capture-brief-store .brief-card.is-today { display: none !important; }
 html.capture-brief-today .brief-card.is-store { display: none !important; }
+
+/* —— run-on-phone：真机 / ?mobile=1 全屏预览；桌面默认不变 —— */
+.site-nav-scrim {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: rgba(0, 0, 0, 0.42);
+  -webkit-tap-highlight-color: transparent;
+}
+html.is-mobile {
+  --statusbar-h: 0px;
+}
+html.is-mobile,
+html.is-mobile body {
+  height: 100%;
+  overflow: hidden;
+}
+html.is-mobile body {
+  background: #000;
+  padding:
+    env(safe-area-inset-top, 0px)
+    env(safe-area-inset-right, 0px)
+    env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+  box-sizing: border-box;
+}
+html.is-mobile .shell {
+  display: block;
+  padding: 0;
+  gap: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+html.is-mobile .cap { display: none !important; }
+html.is-mobile .status,
+html.is-mobile .sub-status { display: none !important; }
+html.is-mobile .stage {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  overflow: hidden;
+}
+html.is-mobile #device {
+  transform: scale(var(--mobile-scale));
+  transform-origin: top center;
+  margin: 0;
+  height: var(--mobile-h, 844px);
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+html.is-mobile .aa-bottom {
+  padding-bottom: calc(16px + var(--kb-h, 0px));
+}
+html.is-mobile .aa-bottom.is-elevated {
+  padding-bottom: calc(78px + var(--kb-h, 0px));
+}
+html.is-mobile .side {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 260;
+  width: min(300px, 86vw);
+  max-width: 300px;
+  border-radius: 0;
+  margin: 0;
+  transform: translateX(-105%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+  box-shadow: 8px 0 28px rgba(0, 0, 0, 0.28);
+  padding-top: max(18px, env(safe-area-inset-top, 0px));
+  padding-bottom: max(22px, env(safe-area-inset-bottom, 0px));
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+html.is-mobile.is-nav-open .side {
+  transform: translateX(0);
+}
+html.is-mobile .site-nav-scrim {
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+html.is-mobile.is-nav-open .site-nav-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.capture-mode .site-nav-scrim,
+html.capture-mode.is-mobile .side {
+  display: none !important;
+}
+html.capture-mode.is-mobile .stage {
+  margin: 0 !important;
+}
+html.capture-mode.is-mobile #device {
+  transform: none !important;
+}
 </style>
 </head>
 <body>
+<div class="site-nav-scrim" id="siteNavScrim" aria-hidden="true"></div>
 <div class="shell">
-  <aside class="side">
+  <aside class="side" id="siteNav">
     <h1>首页改造 · 原型</h1>
     <div class="ver">v4.12 · 简报对齐 · 待确认无区头</div>
     <h2>角色视角</h2>
@@ -1182,8 +1292,8 @@ html.capture-brief-today .brief-card.is-store { display: none !important; }
     <p class="note">规格：<a href="./SPEC-首页二期-底Tab与消息-新图标.md">SPEC-首页二期-底Tab与消息-新图标.md</a>。外观以设计师 Figma 为准。总口径：<a href="./首页改造-产品口径PRD.md">首页改造-产品口径PRD.md</a></p>
   </aside>
 
-  <div>
-    <p class="cap" id="capHint">主演示 · 右滑尽头进列表 · 点卡进详情</p>
+  <div class="stage">
+    <p class="cap" id="capHint">主演示 · 右滑尽头进列表 · 点卡进详情 · 真机自动全屏 / 桌面 ?mobile=1</p>
     <div class="device" id="device">
       <div class="screens" id="screens">
         <!-- HOME -->
@@ -3352,5 +3462,196 @@ html.embed-water .device {
   box-shadow: none !important;
 }
 </style>
+<script>
+/**
+ * run-on-phone — 首页改造方案原型
+ * 真机 UA 自动全屏；桌面 ?mobile=1 强制 / ?mobile=0 关闭
+ * 左缘右滑打开侧栏控制台
+ */
+(function () {
+  var CONFIG = {
+    logicalWidth: 390,
+    logicalHeightFallback: 844,
+    minLogicalHeight: 500,
+    frameSelector: '#device',
+    stageSelector: '.stage',
+    navSelector: '#siteNav',
+    scrimSelector: '#siteNavScrim',
+    edge: 24,
+    openDx: 56,
+    closeDx: -48,
+    kbJitterPx: 80
+  };
+
+  var root = document.documentElement;
+  var nav = document.querySelector(CONFIG.navSelector);
+  var scrim = document.querySelector(CONFIG.scrimSelector);
+  var stage = document.querySelector(CONFIG.stageSelector);
+
+  function queryForce() {
+    try {
+      var q = new URLSearchParams(location.search).get('mobile');
+      if (q === '1' || q === 'true') return true;
+      if (q === '0' || q === 'false') return false;
+    } catch (e) {}
+    return null;
+  }
+
+  function isRealPhone() {
+    var ua = navigator.userAgent || '';
+    if (/Android|webOS|iPhone|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)) {
+      if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return false;
+      return true;
+    }
+    if (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1) return true;
+    return false;
+  }
+
+  function shouldMobile() {
+    var force = queryForce();
+    if (force !== null) return force;
+    return isRealPhone();
+  }
+
+  function isNavOpen() {
+    return root.classList.contains('is-nav-open');
+  }
+
+  function openSiteNav() {
+    if (!root.classList.contains('is-mobile')) return;
+    root.classList.add('is-nav-open');
+    if (scrim) scrim.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeSiteNav() {
+    root.classList.remove('is-nav-open');
+    if (scrim) scrim.setAttribute('aria-hidden', 'true');
+  }
+
+  window.openSiteNav = openSiteNav;
+  window.closeSiteNav = closeSiteNav;
+
+  function updateScale() {
+    if (!root.classList.contains('is-mobile') || !stage) return;
+    var w = stage.clientWidth || window.innerWidth;
+    var h = stage.clientHeight || window.innerHeight;
+    var lw = CONFIG.logicalWidth;
+    var lh0 = CONFIG.logicalHeightFallback;
+    var scale = w / lw;
+    var logicalH = scale > 0 ? h / scale : h;
+    if (!isFinite(logicalH) || logicalH < CONFIG.minLogicalHeight) {
+      scale = Math.min(w / lw, h / lh0);
+      logicalH = lh0;
+    }
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    root.style.setProperty('--mobile-scale', String(Math.round(scale * 1000) / 1000));
+    root.style.setProperty('--mobile-h', Math.round(logicalH) + 'px');
+  }
+
+  function updateKeyboardInset() {
+    if (!root.classList.contains('is-mobile')) return;
+    var vv = window.visualViewport;
+    if (!vv) {
+      root.style.setProperty('--kb-h', '0px');
+      return;
+    }
+    var overlap = window.innerHeight - vv.height - (vv.offsetTop || 0);
+    if (!isFinite(overlap) || overlap < 0) overlap = 0;
+    var scale = parseFloat(root.style.getPropertyValue('--mobile-scale')) || 1;
+    if (!isFinite(scale) || scale <= 0) scale = 1;
+    var logical = overlap > CONFIG.kbJitterPx ? overlap / scale : 0;
+    root.style.setProperty('--kb-h', Math.round(logical) + 'px');
+  }
+
+  function applyMode() {
+    if (root.classList.contains('embed-water')) return;
+    var on = shouldMobile();
+    root.classList.toggle('is-mobile', on);
+    if (!on) {
+      closeSiteNav();
+      root.style.removeProperty('--mobile-scale');
+      root.style.removeProperty('--mobile-h');
+      root.style.removeProperty('--kb-h');
+      return;
+    }
+    updateScale();
+    updateKeyboardInset();
+  }
+
+  if (scrim) {
+    scrim.addEventListener('click', function () {
+      closeSiteNav();
+    });
+  }
+
+  var track = null;
+  function onTouchStart(e) {
+    if (!root.classList.contains('is-mobile')) return;
+    if (!nav) return;
+    if (e.touches.length !== 1) return;
+    var t = e.touches[0];
+    var open = isNavOpen();
+    if (!open && t.clientX > CONFIG.edge) return;
+    track = { x0: t.clientX, y0: t.clientY, open: open, locked: false, axis: null };
+  }
+  function onTouchMove(e) {
+    if (!track) return;
+    var t = e.touches[0];
+    var dx = t.clientX - track.x0;
+    var dy = t.clientY - track.y0;
+    if (!track.locked) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      track.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      track.locked = true;
+      if (track.axis === 'y') {
+        track = null;
+        return;
+      }
+    }
+    if (track.axis === 'x' && e.cancelable) e.preventDefault();
+  }
+  function onTouchEnd(e) {
+    if (!track) return;
+    var t = (e.changedTouches && e.changedTouches[0]) || null;
+    var dx = t ? t.clientX - track.x0 : 0;
+    var open = track.open;
+    var axis = track.axis;
+    track = null;
+    if (axis !== 'x') return;
+    if (!open && dx >= CONFIG.openDx) openSiteNav();
+    else if (open && dx <= CONFIG.closeDx) closeSiteNav();
+  }
+
+  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true });
+  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true });
+  document.addEventListener('touchend', onTouchEnd, { passive: true, capture: true });
+  document.addEventListener('touchcancel', function () {
+    track = null;
+  }, { passive: true });
+
+  applyMode();
+  window.addEventListener(
+    'resize',
+    function () {
+      if (root.classList.contains('is-mobile')) {
+        updateScale();
+        updateKeyboardInset();
+      }
+    },
+    { passive: true }
+  );
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener(
+      'resize',
+      function () {
+        updateScale();
+        updateKeyboardInset();
+      },
+      { passive: true }
+    );
+    window.visualViewport.addEventListener('scroll', updateKeyboardInset, { passive: true });
+  }
+})();
+</script>
 </body>
 </html>

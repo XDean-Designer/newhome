@@ -446,11 +446,11 @@ body {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   font-size: 17px; font-weight: 700; letter-spacing: .02em;
   box-shadow: 0 8px 24px rgba(0,0,0,.28);
-  /* 无 is-ball：变回大按钮（更快收尾） */
-  transition: left .28s cubic-bezier(.2,.8,.2,1), right .28s cubic-bezier(.2,.8,.2,1),
-    width .28s cubic-bezier(.2,.8,.2,1), height .28s cubic-bezier(.2,.8,.2,1),
-    border-radius .28s cubic-bezier(.2,.8,.2,1), bottom .28s cubic-bezier(.2,.8,.2,1),
-    box-shadow .22s ease, transform .2s ease;
+  /* 无 is-ball：变回大按钮（更快收尾；时长已 ×0.5 加速一倍） */
+  transition: left .14s cubic-bezier(.2,.8,.2,1), right .14s cubic-bezier(.2,.8,.2,1),
+    width .14s cubic-bezier(.2,.8,.2,1), height .14s cubic-bezier(.2,.8,.2,1),
+    border-radius .14s cubic-bezier(.2,.8,.2,1), bottom .14s cubic-bezier(.2,.8,.2,1),
+    box-shadow .11s ease, transform .2s ease;
 }
 .fab-order svg { width: 18px; height: 18px; flex-shrink: 0; }
 .fab-order .fab-ico-mic { display: none; }
@@ -460,10 +460,10 @@ body {
   transform: none;
   border-radius: 50%; gap: 0; padding: 0;
   box-shadow: 0 10px 28px rgba(0,0,0,.32);
-  transition: left .45s cubic-bezier(.32,.72,0,1), right .45s cubic-bezier(.32,.72,0,1),
-    width .45s cubic-bezier(.32,.72,0,1), height .45s cubic-bezier(.32,.72,0,1),
-    border-radius .45s cubic-bezier(.32,.72,0,1), bottom .45s cubic-bezier(.32,.72,0,1),
-    box-shadow .3s ease, transform .2s ease;
+  transition: left .225s cubic-bezier(.32,.72,0,1), right .225s cubic-bezier(.32,.72,0,1),
+    width .225s cubic-bezier(.32,.72,0,1), height .225s cubic-bezier(.32,.72,0,1),
+    border-radius .225s cubic-bezier(.32,.72,0,1), bottom .225s cubic-bezier(.32,.72,0,1),
+    box-shadow .15s ease, transform .2s ease;
 }
 .fab-order.is-ball .fab-lab { display: none; }
 .fab-order.is-ai-tip {
@@ -474,9 +474,10 @@ body {
 .fab-order.is-ai-tip .fab-lab { display: inline; font-size: 15px; font-weight: 600; }
 .fab-order:active { transform: translateX(-50%) scale(.97); }
 .fab-order.is-ball:active { transform: scale(.97); }
-#s0:not(.active) .fab-order { display: none; }
+/* FAB 仅首页日常态显示；语音态（含进 Agent 后仍按住）强制显示 */
+#device:not(.is-home-fab):not(.is-fab-voice) #fabOrder { display: none; }
 
-/* 开单键长按 v2 · 圆钮 + 双侧声波 + 蓝底辉光 + 白圆扩散 */
+/* 开单键长按 v2 · 圆钮 + 双侧声波 + 蓝底辉光 + 白圆扩散（挂在 #device，跨屏可续） */
 .fab-voice-dim {
   position: absolute; inset: 0; z-index: 20; pointer-events: none;
   opacity: 0; transition: opacity .22s ease;
@@ -488,14 +489,26 @@ body {
     rgba(12, 18, 32, 0) 80%
   );
 }
-#s0.is-fab-voice .fab-voice-dim { opacity: 1; pointer-events: auto; }
-#s0.is-fab-voice .tabbar { pointer-events: none; }
+#device.is-fab-voice .fab-voice-dim { opacity: 1; pointer-events: auto; }
+#device.is-fab-voice #s0.active .tabbar { pointer-events: none; }
+/* 进 Agent 后压暗减弱，不挡会话；取消仍靠圆钮指针 */
+#device.is-fab-on-agent .fab-voice-dim {
+  opacity: .55;
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(12, 18, 32, .42) 0%,
+    rgba(12, 18, 32, .18) 36%,
+    rgba(12, 18, 32, 0) 72%
+  );
+}
 
-/* 底辉光：蓝紫能量场 + 克制贴边强光；跟平滑音量包络走，禁止二元闪烁 */
+/* 底辉光：蓝紫能量场 + 克制贴边强光；跟平滑音量包络走，禁止二元闪烁
+ * z-index 高于白圆 bloom(30)，切页时特效连贯可见 */
 .fab-voice-floor-glow {
   --glow-str: 0.35;
   --glow-scale: 1;
-  position: absolute; left: 0; right: 0; bottom: 0; z-index: 21;
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 32;
   width: 100%; height: 360px;
   pointer-events: none; opacity: 0;
   background:
@@ -518,20 +531,20 @@ body {
   transition: opacity .28s ease;
   will-change: transform, filter, opacity;
 }
-#s0.is-fab-voice .fab-voice-floor-glow {
+#device.is-fab-voice .fab-voice-floor-glow {
   opacity: 1;
   transform: scaleY(var(--glow-scale));
 }
 
-/* 提示在圆钮上方；cluster 与圆钮同底同高，左右声波贴钮水平对齐 */
+/* 提示在圆钮上方；cluster 与圆钮同底同高，左右声波贴钮水平对齐；高于 bloom 保证切页不断 */
 .fab-voice-ui {
-  position: absolute; left: 0; right: 0; bottom: 78px; z-index: 22;
+  position: absolute; left: 0; right: 0; bottom: 78px; z-index: 33;
   display: flex; flex-direction: column; align-items: center;
   padding: 0 16px; pointer-events: none;
   opacity: 0; transform: translateY(6px);
   transition: opacity .2s ease, transform .2s ease;
 }
-#s0.is-fab-voice .fab-voice-ui { opacity: 1; transform: none; }
+#device.is-fab-voice .fab-voice-ui { opacity: 1; transform: none; }
 
 .fab-voice-hint {
   font-size: 13px; font-weight: 500; color: rgba(200, 220, 255, .88);
@@ -564,7 +577,7 @@ body {
 .fab-voice-orb-gap { flex: 0 0 56px; width: 56px; height: 56px; }
 
 .fab-order.is-voice-orb {
-  z-index: 23;
+  z-index: 34;
   left: 50%; right: auto; bottom: 78px;
   width: 56px; height: 56px; border-radius: 50%;
   transform: translateX(-50%);
@@ -589,7 +602,7 @@ body {
   left: 50%; bottom: 78px; transform: translateX(-50%) scale(0.2);
   transform-origin: center center;
 }
-#s0.is-fab-bloom .fab-voice-bloom {
+#device.is-fab-bloom .fab-voice-bloom {
   opacity: 1;
   animation: fabBloom 420ms cubic-bezier(.2,.7,.2,1) forwards;
 }
@@ -749,10 +762,19 @@ body {
   flex-shrink: 0;
   padding: 0 12px 16px; /* 默认低位：贴近真机 Agent 底栏 */
   background: linear-gradient(180deg, transparent, #fff 24%);
-  transition: padding-bottom .26s cubic-bezier(.2,.8,.2,1);
+  transition: padding-bottom .26s cubic-bezier(.2,.8,.2,1),
+    transform .28s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+  transform: translateY(0);
+  opacity: 1;
+}
+/* 开单语音进页未松手：底栏先藏；松手后自下移入 */
+.aa-bottom.is-deferred {
+  transform: translateY(120%);
+  opacity: 0;
+  pointer-events: none;
 }
 .aa-bottom.is-elevated {
-  padding-bottom: 78px; /* 仅首页开单语音进页、本轮聆听未结束时抬高 */
+  padding-bottom: 78px; /* 旧抬高位保留类名兼容；本链路改用特效位+deferred */
 }
 .aa-idle-bar {
   height: 52px; border-radius: 25px; background: #fff;
@@ -1297,7 +1319,7 @@ html.capture-mode.is-mobile #device {
 
   <div class="stage">
     <p class="cap" id="capHint">主演示 · 右滑尽头进列表 · 点卡进详情 · 真机自动全屏 / 桌面 ?mobile=1</p>
-    <div class="device" id="device">
+    <div class="device is-home-fab" id="device">
       <div class="screens" id="screens">
         <!-- HOME -->
         <div class="screen active" id="s0">
@@ -1427,28 +1449,6 @@ html.capture-mode.is-mobile #device {
             </div>
           </div>
 
-          <div class="fab-voice-dim" id="fabVoiceDim" aria-hidden="true"></div>
-          <div class="fab-voice-floor-glow" id="fabVoiceGlow" aria-hidden="true"></div>
-          <div class="fab-voice-bloom" id="fabVoiceBloom" aria-hidden="true"></div>
-          <div class="fab-voice-ui" id="fabVoiceUi" aria-live="polite">
-            <div class="fab-voice-hint" id="fabVoiceHint">上滑松开取消</div>
-            <div class="fab-voice-weak" id="fabVoiceWeak">再说具体一点</div>
-            <div class="fab-voice-cluster">
-              <div class="fab-voice-wave is-left" id="fabVoiceWaveL" aria-hidden="true"></div>
-              <div class="fab-voice-orb-gap" aria-hidden="true"></div>
-              <div class="fab-voice-wave is-right" id="fabVoiceWaveR" aria-hidden="true"></div>
-            </div>
-          </div>
-          <button type="button" class="fab-order" id="fabOrder" aria-label="开单">
-            <svg class="fab-ico-plus" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 3.5v11M3.5 9h11" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
-            <svg class="fab-ico-mic" viewBox="0 0 18 18" fill="none" aria-hidden="true">
-              <rect x="6.25" y="2.5" width="5.5" height="9" rx="2.75" stroke="#fff" stroke-width="1.6"/>
-              <path d="M4.5 9.5a4.5 4.5 0 0 0 9 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
-              <path d="M9 14v1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
-            </svg>
-            <span class="fab-lab">开单</span>
-          </button>
-
           <nav class="tabbar" aria-label="底部导航">
             <button type="button" class="tab on" id="tabHome" data-tab="home"><img src="./assets/live/icon_new_home_tab_jianlang_selected.png" alt="" />首页</button>
             <button type="button" class="tab" data-tab="客户"><img src="./assets/live/icon_new_home_tab_kehu.png" alt="" />客户</button>
@@ -1545,6 +1545,28 @@ html.capture-mode.is-mobile #device {
         </div>
 
       </div>
+      <!-- 语音层挂在 device：进 Agent 后圆钮/声波/辉光可续到松手 -->
+      <div class="fab-voice-dim" id="fabVoiceDim" aria-hidden="true"></div>
+      <div class="fab-voice-floor-glow" id="fabVoiceGlow" aria-hidden="true"></div>
+      <div class="fab-voice-bloom" id="fabVoiceBloom" aria-hidden="true"></div>
+      <div class="fab-voice-ui" id="fabVoiceUi" aria-live="polite">
+        <div class="fab-voice-hint" id="fabVoiceHint">上滑松开取消</div>
+        <div class="fab-voice-weak" id="fabVoiceWeak">再说具体一点</div>
+        <div class="fab-voice-cluster">
+          <div class="fab-voice-wave is-left" id="fabVoiceWaveL" aria-hidden="true"></div>
+          <div class="fab-voice-orb-gap" aria-hidden="true"></div>
+          <div class="fab-voice-wave is-right" id="fabVoiceWaveR" aria-hidden="true"></div>
+        </div>
+      </div>
+      <button type="button" class="fab-order" id="fabOrder" aria-label="开单">
+        <svg class="fab-ico-plus" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M9 3.5v11M3.5 9h11" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="fab-ico-mic" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <rect x="6.25" y="2.5" width="5.5" height="9" rx="2.75" stroke="#fff" stroke-width="1.6"/>
+          <path d="M4.5 9.5a4.5 4.5 0 0 0 9 0" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+          <path d="M9 14v1.5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+        <span class="fab-lab">开单</span>
+      </button>
       <div class="toast" id="toast"></div>
     </div>
   </div>
@@ -1811,6 +1833,8 @@ html.capture-mode.is-mobile #device {
       : name === "agent" ? "sAgent"
       : "sDetail";
     document.getElementById(id).classList.add("active");
+    const device = document.getElementById("device");
+    if (device) device.classList.toggle("is-home-fab", name === "home");
     syncHomeTabs(name === "agent" ? "ai" : name === "home" ? "home" : null);
     if (name === "home" && typeof onEnterHomeScreen === "function") onEnterHomeScreen();
     const cap = document.getElementById("capHint");
@@ -1857,6 +1881,27 @@ html.capture-mode.is-mobile #device {
     const bar = document.getElementById("aaBottom");
     if (bar) bar.classList.toggle("is-elevated", !!on);
   }
+  function setAaBottomDeferred(on) {
+    const bar = document.getElementById("aaBottom");
+    if (!bar) return;
+    if (on) {
+      bar.classList.add("is-deferred");
+      bar.classList.remove("is-elevated");
+    } else {
+      bar.classList.remove("is-deferred");
+    }
+  }
+  /** 松手后底栏自下移入落位 */
+  function revealAaBottom(onDone) {
+    const bar = document.getElementById("aaBottom");
+    if (!bar) { if (onDone) onDone(); return; }
+    bar.classList.add("is-deferred");
+    void bar.offsetWidth;
+    requestAnimationFrame(() => {
+      bar.classList.remove("is-deferred");
+      setTimeout(() => { if (onDone) onDone(); }, 280);
+    });
+  }
   function clearAaThinking() {
     clearTimeout(aaThinkTimer);
     aaThinkTimer = null;
@@ -1879,20 +1924,22 @@ html.capture-mode.is-mobile #device {
     spacer.style.height = h + "px";
   }
   /**
-   * 置顶：scrollTop = 仅历史高度 → 首帧顶 =「今天」分隔行，其下为本轮用户气泡。
-   * 同步调用；配合 is-pinning 避免闪历史。
+   * 置顶：scrollTop = 历史 +「今天/历史会话」分隔 → 首帧顶 = 本轮用户气泡。
+   * 分隔行与历史一并顶出视口；上滑才见。
    */
   function pinAaViewportToSession() {
     const scroll = document.getElementById("aaChatScroll");
     const list = document.getElementById("aaMsgList");
     const pad = document.getElementById("aaHistPad");
     const sep = document.getElementById("aaHistSep");
-    if (!scroll || !sep) return;
+    const anchor = document.getElementById("aaSessionAnchor");
+    if (!scroll || !anchor) return;
     if (pad) pad.style.minHeight = "";
     ensureAaPinSpacer();
     const gap = list ? (parseFloat(getComputedStyle(list).rowGap || getComputedStyle(list).gap) || 0) : 0;
     let above = 0;
     if (pad) above += aaOuterHeight(pad) + gap;
+    if (sep) above += aaOuterHeight(sep) + gap;
     scroll.scrollTop = Math.max(0, Math.round(above));
   }
   /** 贴底（Tab AI）；置顶链路保持用户气泡在顶 */
@@ -2039,6 +2086,7 @@ html.capture-mode.is-mobile #device {
       if (lab) lab.textContent = "按住说话";
     }
     setAaBottomElevated(false);
+    setAaBottomDeferred(false);
     const bubble = document.getElementById("aaUserBubble");
     if (bubble) bubble.classList.remove("is-streaming");
     /* ≥2s 思考态以露出 思考中→搜索中→处理中 */
@@ -2064,6 +2112,7 @@ html.capture-mode.is-mobile #device {
     const streaming = !!(opts && opts.streaming);
     const elevate = !!(opts && opts.elevate);
     const pinSession = !!(opts && opts.pinSession);
+    const hideBottom = !!(opts && opts.hideBottom);
     goScreen("agent");
     const empty = document.getElementById("aaEmpty");
     const list = document.getElementById("aaMsgList");
@@ -2075,17 +2124,19 @@ html.capture-mode.is-mobile #device {
       scroll.classList.toggle("is-pin-session", pinSession);
       scroll.classList.remove("is-pinning");
     }
-    setAaBottomElevated(elevate && streaming);
+    setAaBottomElevated(elevate && streaming && !hideBottom);
+    setAaBottomDeferred(hideBottom);
     if (!autoText) {
       renderAaEmpty();
       if (hold) hold.classList.remove("is-listening");
       setAaBottomElevated(false);
+      setAaBottomDeferred(false);
       return;
     }
     empty.hidden = true;
     list.hidden = false;
     if (pinSession) {
-      /* 先隐藏再铺内容+同步滚到「今天」行，首帧顶=分隔条+本轮气泡 */
+      /* 先隐藏再铺内容+同步滚到本轮用户气泡（分隔/历史在视口外） */
       if (scroll) scroll.classList.add("is-pinning");
       buildPinnedChatShell(autoText, streaming);
       pinAaViewportToSession();
@@ -2841,15 +2892,18 @@ html.capture-mode.is-mobile #device {
   const fab = document.getElementById("fabOrder");
   const tabbar = document.querySelector("#s0 .tabbar");
   const homeScreen = document.getElementById("s0");
+  const deviceEl = document.getElementById("device");
   let tabAwayTimer = null;
   let fabAiTipTimer = null;
   let homeVisitAiTipShown = false;
   let fabWasAwayFromTop = false;
+  let fabAgentEndTimer = null;
+  let fabAgentEnded = false;
   const FAB_LAB_DEFAULT = "开单";
   const FAB_LAB_TIP = "长按使用AI助手";
 
   function setFabBall(on) {
-    if (homeScreen.classList.contains("is-fab-voice")) return;
+    if (deviceEl && deviceEl.classList.contains("is-fab-voice")) return;
     if (fab.classList.contains("is-ai-tip")) return;
     fab.classList.toggle("is-ball", !!on);
   }
@@ -2870,7 +2924,7 @@ html.capture-mode.is-mobile #device {
   function showFabAiTipOnce() {
     if (homeVisitAiTipShown) return;
     if (fabVoiceMode !== "idle") return;
-    if (homeScreen.classList.contains("is-fab-voice")) return;
+    if (deviceEl && deviceEl.classList.contains("is-fab-voice")) return;
     homeVisitAiTipShown = true;
     fabWasAwayFromTop = false;
     setFabBall(false);
@@ -2885,7 +2939,8 @@ html.capture-mode.is-mobile #device {
     }, 1500);
   }
   function syncFabForScroll() {
-    if (homeScreen.classList.contains("is-fab-voice")) return;
+    if (deviceEl && deviceEl.classList.contains("is-fab-voice")) return;
+    if (fabVoiceMode !== "idle") return;
     const sc = document.getElementById("homeScroll");
     if (!sc) return;
     const atTop = sc.scrollTop <= 1;
@@ -3006,7 +3061,7 @@ html.capture-mode.is-mobile #device {
     glowSmooth = 0.4;
     applyFabGlowEnergy(glowSmooth);
     const tick = (now) => {
-      if (fabVoiceMode !== "listening") return;
+      if (fabVoiceMode !== "listening" && fabVoiceMode !== "transit" && fabVoiceMode !== "agentListening") return;
       const raw = sampleWaveVolume();
       /* 低通：升高略快、回落更慢，像火焰/能量余烬 */
       const rise = 0.18;
@@ -3076,16 +3131,19 @@ html.capture-mode.is-mobile #device {
   }
   function resetFabVoiceIdle() {
     clearFabVoiceTimers();
+    clearTimeout(fabAgentEndTimer); fabAgentEndTimer = null;
     stopFabVoiceWave();
     fabVoiceMode = "idle";
     fabPointerId = null;
     fabCancelZone = false;
     fabStreamText = "";
-    homeScreen.classList.remove("is-fab-voice", "is-fab-listening", "is-fab-bloom");
+    fabAgentEnded = false;
+    if (deviceEl) deviceEl.classList.remove("is-fab-voice", "is-fab-listening", "is-fab-bloom", "is-fab-on-agent");
     fab.classList.remove("is-voice-orb", "is-voice-hidden");
     if (fabVoiceWeak) fabVoiceWeak.classList.remove("show");
     stopFabGlowEnergy();
     setFabCancelHint(false);
+    setAaBottomDeferred(false);
     buildFabVoiceWave();
     syncFabForScroll();
   }
@@ -3094,10 +3152,13 @@ html.capture-mode.is-mobile #device {
     fabListenStartedAt = Date.now();
     fabSuppressClick = true;
     fabStreamText = "";
+    fabAgentEnded = false;
     clearFabAiTip();
     fab.classList.remove("is-ball");
-    homeScreen.classList.add("is-fab-voice", "is-fab-listening");
-    homeScreen.classList.remove("is-fab-bloom");
+    if (deviceEl) {
+      deviceEl.classList.add("is-fab-voice", "is-fab-listening");
+      deviceEl.classList.remove("is-fab-bloom");
+    }
     fab.classList.add("is-voice-orb");
     fab.classList.remove("is-voice-hidden");
     setFabCancelHint(false);
@@ -3107,37 +3168,66 @@ html.capture-mode.is-mobile #device {
       if (fabVoiceMode === "listening" && !fabCancelZone) startFabTransit(FAB_VOICE.MOCK_OK);
     }, FAB_VOICE.EXEC_MS);
   }
+  /** 松手或输入完成：收特效 → 底栏上滑落位 → 助手回复 */
+  function endAgentVoiceListening(opts) {
+    if (fabAgentEnded) return;
+    if (fabVoiceMode !== "agentListening" && fabVoiceMode !== "transit") return;
+    fabAgentEnded = true;
+    clearTimeout(fabAgentEndTimer); fabAgentEndTimer = null;
+    clearFabVoiceTimers();
+    stopFabVoiceWave();
+    const reply = (opts && opts.reply) || "__open_order_demo__";
+    fabVoiceMode = "idle";
+    fabPointerId = null;
+    fabCancelZone = false;
+    if (deviceEl) deviceEl.classList.remove("is-fab-voice", "is-fab-listening", "is-fab-bloom", "is-fab-on-agent");
+    fab.classList.remove("is-voice-orb", "is-voice-hidden");
+    setFabCancelHint(false);
+    revealAaBottom(() => {
+      finishAaUserStream(reply);
+      syncFabForScroll();
+    });
+  }
   function startFabTransit(text) {
     if (fabVoiceMode !== "listening") return;
     clearFabVoiceTimers();
-    stopFabVoiceWave();
+    /* 圆钮/声波/辉光全程不中断；白圆在特效下方做进页过渡 */
     fabVoiceMode = "transit";
     fabStreamText = text;
-    fab.classList.add("is-voice-hidden");
-    homeScreen.classList.add("is-fab-bloom");
-    homeScreen.classList.remove("is-fab-listening");
+    fabAgentEnded = false;
+    fab.classList.add("is-voice-orb");
+    fab.classList.remove("is-voice-hidden");
+    if (deviceEl) {
+      deviceEl.classList.add("is-fab-bloom", "is-fab-voice");
+      deviceEl.classList.remove("is-fab-listening");
+    }
     setTimeout(() => {
-      homeScreen.classList.remove("is-fab-voice", "is-fab-bloom");
-      fab.classList.remove("is-voice-orb", "is-voice-hidden");
+      if (fabVoiceMode !== "transit") return;
+      if (deviceEl) {
+        deviceEl.classList.remove("is-fab-bloom");
+        deviceEl.classList.add("is-fab-on-agent", "is-fab-voice");
+      }
+      fab.classList.add("is-voice-orb");
+      fab.classList.remove("is-voice-hidden");
       fabVoiceMode = "agentListening";
-      fabPointerId = null;
-      /* 本链路进页抬高底栏；松手/演示结束后回落默认低位 */
-      openAiAgent({ autoText: text, streaming: true, elevate: true, pinSession: true });
+      /* 底栏先藏；特效已在播，切页不重开声波 */
+      openAiAgent({ autoText: text, streaming: true, elevate: false, pinSession: true, hideBottom: true });
       setTimeout(() => {
-        if (fabVoiceMode !== "agentListening") return;
+        if (fabVoiceMode !== "agentListening" || fabAgentEnded) return;
         fabStreamText = text + FAB_VOICE.MOCK_MORE;
         appendAaUserStream(fabStreamText);
       }, 900);
-      setTimeout(() => {
-        if (fabVoiceMode !== "agentListening") return;
-        fabVoiceMode = "idle";
-        finishAaUserStream("__open_order_demo__");
-        syncFabForScroll();
+      /* 原型：约 2.2s 视为输入完成（若仍按住也收特效进回复） */
+      clearTimeout(fabAgentEndTimer);
+      fabAgentEndTimer = setTimeout(() => {
+        endAgentVoiceListening({ reply: "__open_order_demo__" });
       }, 2200);
     }, 420);
   }
   function cancelFabVoice() {
+    const wasAgent = fabVoiceMode === "agentListening" || fabVoiceMode === "transit";
     resetFabVoiceIdle();
+    if (wasAgent) goScreen("home");
   }
   function releaseFabListeningWithoutExec() {
     resetFabVoiceIdle();
@@ -3173,7 +3263,7 @@ html.capture-mode.is-mobile #device {
       }, FAB_VOICE.LONG_MS);
     };
     const onFabMove = (e) => {
-      if (fabVoiceMode !== "listening") return;
+      if (fabVoiceMode !== "listening" && fabVoiceMode !== "transit" && fabVoiceMode !== "agentListening") return;
       if (fabPointerId != null && e.pointerId != null && e.pointerId !== fabPointerId) return;
       /* 上滑：相对按下点上移，或进入屏中上取消区 */
       const dy = fabPtrStartY - e.clientY;
@@ -3193,9 +3283,21 @@ html.capture-mode.is-mobile #device {
         else if (Date.now() - fabListenStartedAt >= FAB_VOICE.EXEC_MS) {
           /* exec timer 可能刚触发；若仍 listening 则走 transit */
           if (fabVoiceMode === "listening") startFabTransit(FAB_VOICE.MOCK_OK);
+          /* 已达可执行却松手：仍进页，随后按「输入完成」收特效 */
+          else if (fabVoiceMode === "transit" || fabVoiceMode === "agentListening") {
+            /* transit 中松手：等进页后立刻结束聆听 */
+            const waitEnd = () => {
+              if (fabVoiceMode === "agentListening") endAgentVoiceListening({ reply: "__open_order_demo__" });
+              else if (fabVoiceMode === "transit") setTimeout(waitEnd, 50);
+            };
+            waitEnd();
+          }
         } else {
           releaseFabListeningWithoutExec();
         }
+      } else if (fabVoiceMode === "transit" || fabVoiceMode === "agentListening") {
+        if (fabCancelZone) cancelFabVoice();
+        else endAgentVoiceListening({ reply: "__open_order_demo__" });
       }
       fabPointerId = null;
     };
@@ -3203,6 +3305,8 @@ html.capture-mode.is-mobile #device {
       if (fabVoiceMode === "listening") {
         clearFabVoiceTimers();
         cancelFabVoice();
+      } else if (fabVoiceMode === "transit" || fabVoiceMode === "agentListening") {
+        if (!fabAgentEnded) endAgentVoiceListening({ reply: "__open_order_demo__" });
       } else if (fabVoiceMode === "idle") clearFabVoiceTimers();
       fabPointerId = null;
     };
@@ -3289,7 +3393,10 @@ html.capture-mode.is-mobile #device {
     const tabHome = document.getElementById("tabHome");
     if (tabHome) tabHome.onclick = () => goScreen("home");
     const aaClose = document.getElementById("aaClose");
-    if (aaClose) aaClose.onclick = () => goScreen("home");
+    if (aaClose) aaClose.onclick = () => {
+      if (typeof fabVoiceMode !== "undefined" && fabVoiceMode !== "idle") resetFabVoiceIdle();
+      goScreen("home");
+    };
     document.getElementById("shopRow").onclick = () => { if (state.shops !== 1) toast("→ 切店"); };
     document.querySelectorAll(".ftab").forEach((t) => {
       t.onclick = () => {
@@ -3370,7 +3477,15 @@ html.capture-mode.is-mobile #device {
       return;
     }
     /* 开单键语音关键帧 → Figma */
-    if (cap === "fab-voice-listen" || cap === "fab-voice-preview" || cap === "fab-voice-agent" || cap === "fab-voice-cancel") {
+    if (
+      cap === "fab-voice-listen" ||
+      cap === "fab-voice-preview" ||
+      cap === "fab-voice-agent" ||
+      cap === "fab-voice-cancel" ||
+      cap === "fab-ai-tip" ||
+      cap === "fab-voice-thinking" ||
+      cap === "fab-idle-capsule"
+    ) {
       state.role = "owner";
       state.pend = 3;
       state.forecast = false;
@@ -3382,6 +3497,31 @@ html.capture-mode.is-mobile #device {
       renderFolder();
       renderTools();
       renderOps();
+      if (cap === "fab-idle-capsule") {
+        /* 日常顶部胶囊：+ 开单（无麦标 / 无语音） */
+        const sc = document.getElementById("homeScroll");
+        if (sc) sc.scrollTop = 0;
+        fabVoiceMode = "idle";
+        homeVisitAiTipShown = true;
+        fabWasAwayFromTop = false;
+        clearFabAiTip();
+        if (deviceEl) deviceEl.classList.remove("is-fab-voice");
+        fab.classList.remove("is-ball", "is-voice-orb", "is-voice-hidden", "is-ai-tip");
+        setFabBall(false);
+        const lab = fab.querySelector(".fab-lab");
+        if (lab) lab.textContent = FAB_LAB_DEFAULT;
+        return;
+      }
+      if (cap === "fab-ai-tip") {
+        /* 回顶胶囊：麦标 +「长按使用AI助手」定格 */
+        homeVisitAiTipShown = false;
+        fabWasAwayFromTop = true;
+        fabVoiceMode = "idle";
+        showFabAiTipOnce();
+        clearTimeout(fabAiTipTimer);
+        fabAiTipTimer = null;
+        return;
+      }
       if (cap === "fab-voice-listen") {
         enterFabListening();
         clearTimeout(fabExecTimer);
@@ -3402,8 +3542,53 @@ html.capture-mode.is-mobile #device {
         startFabTransit(FAB_VOICE.MOCK_OK);
         return;
       }
-      openAiAgent({ autoText: FAB_VOICE.MOCK_OK + FAB_VOICE.MOCK_MORE, streaming: false, elevate: false, pinSession: true });
-      finishAaUserStream("__open_order_demo__");
+      if (cap === "fab-voice-thinking") {
+        /* Agent 思考态定格在「搜索中」 */
+        openAiAgent({
+          autoText: FAB_VOICE.MOCK_OK + FAB_VOICE.MOCK_MORE,
+          streaming: false,
+          elevate: false,
+          pinSession: true,
+        });
+        const bub = document.getElementById("aaUserBubble");
+        if (bub) {
+          bub.textContent = FAB_VOICE.MOCK_OK + FAB_VOICE.MOCK_MORE;
+          bub.classList.remove("is-streaming");
+        }
+        setAaBottomDeferred(false);
+        setAaBottomElevated(false);
+        showAaThinking(() => {});
+        clearTimeout(aaThinkTimer);
+        aaThinkTimer = null;
+        const thinkLab = document.querySelector("#aaThinking .aa-thinking__lab");
+        if (thinkLab) thinkLab.textContent = "搜索中";
+        return;
+      }
+      /* Agent 反馈终态定格：跳过思考定时器，直接铺开单摘要+确认 */
+      openAiAgent({
+        autoText: FAB_VOICE.MOCK_OK + FAB_VOICE.MOCK_MORE,
+        streaming: false,
+        elevate: false,
+        pinSession: true,
+      });
+      const bubDone = document.getElementById("aaUserBubble");
+      if (bubDone) {
+        bubDone.textContent = FAB_VOICE.MOCK_OK + FAB_VOICE.MOCK_MORE;
+        bubDone.classList.remove("is-streaming");
+      }
+      clearAaThinking();
+      setAaBottomDeferred(false);
+      setAaBottomElevated(false);
+      appendAaAssistant("已识别开单意图，正在整理单据…");
+      appendAaSummary([
+        ["项目", "锁色烫染、洗剪吹"],
+        ["服务员工", "林屿森"],
+        ["金额", "¥680"],
+        ["顾客", "未指定（散客可直接开）"],
+        ["支付", "待确认后选择"],
+      ]);
+      appendAaAssistant("以上信息是否确认开单？也可以去编辑后再确定。");
+      appendAaConfirmActions();
       return;
     }
   })();
